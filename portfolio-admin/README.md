@@ -33,12 +33,11 @@ cp .env.example .env
 TOSS_CLIENT_ID={your_client_id}
 TOSS_CLIENT_SECRET={your_client_secret}
 TOSS_ACCOUNT_SEQ=1  # 계좌 seq (getAccounts API 호출 방지)
-CASH_KRW=0          # 현금 잔액 KRW — Toss API 미제공, 수동 설정
 ```
 
 - `TOSS_CLIENT_ID` / `TOSS_CLIENT_SECRET`: [Toss 증권 OpenAPI](https://openapi.tossinvest.com) 콘솔에서 발급
 - `TOSS_ACCOUNT_SEQ`: 계좌 순번 (보통 `1`)
-- `CASH_KRW`: 포트폴리오에 포함할 현금 (원화)
+- 현금(예수금)은 `/api/v1/buying-power`로 자동 조회 (KRW·USD 통화별)
 
 ### 3. 서버 실행
 

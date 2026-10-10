@@ -1,5 +1,5 @@
 import { tossGet } from './client.js';
-import type { TossAccount, HoldingsResponse, HoldingItem, ExchangeRateResult } from './types.js';
+import type { TossAccount, HoldingsResponse, HoldingItem, ExchangeRateResult, BuyingPowerResult } from './types.js';
 import type { AccountSummary, Position } from '../../src/types.js';
 import { computeHistoricalPrincipalKrw } from '../portfolio-candles.js';
 
@@ -24,15 +24,35 @@ export async function getHoldings(accountSeq: number): Promise<HoldingsResponse>
   return tossGet<HoldingsResponse>('/api/v1/holdings', { accountSeq });
 }
 
+// midRate(매매기준율) 사용 — rate는 매수 환율(스프레드 포함)이라 토스 앱 표시와 어긋남
 async function getUsdKrwRate(): Promise<number> {
   try {
     const rate = await tossGet<ExchangeRateResult>('/api/v1/exchange-rate', {
       params: { baseCurrency: 'USD', quoteCurrency: 'KRW' },
     });
-    return num(rate.rate);
+    return num(rate.midRate);
   } catch {
     return 1380;
   }
+}
+
+export async function getBuyingPower(accountSeq: number, currency: 'KRW' | 'USD'): Promise<number> {
+  const r = await tossGet<BuyingPowerResult>('/api/v1/buying-power', {
+    accountSeq,
+    params: { currency },
+  });
+  return num(r.cashBuyingPower);
+}
+
+// 현금 총액(KRW 환산) — 포트폴리오 캔들 등 단일 값이 필요한 곳에서 사용
+export async function getTotalCashKrw(): Promise<number> {
+  const accountSeq = await resolveAccountSeq();
+  const [krw, usd, rate] = await Promise.all([
+    getBuyingPower(accountSeq, 'KRW'),
+    getBuyingPower(accountSeq, 'USD'),
+    getUsdKrwRate(),
+  ]);
+  return krw + usd * rate;
 }
 
 function toPosition(item: HoldingItem, usdKrw: number): Position {
@@ -83,9 +103,11 @@ function toPosition(item: HoldingItem, usdKrw: number): Position {
 
 export async function getSnapshot(): Promise<{ summary: AccountSummary; positions: Position[] }> {
   const accountSeq = await resolveAccountSeq();
-  const [holdings, usdKrw] = await Promise.all([
+  const [holdings, usdKrw, cashKrw, cashUsd] = await Promise.all([
     getHoldings(accountSeq),
     getUsdKrwRate(),
+    getBuyingPower(accountSeq, 'KRW').catch(() => 0),
+    getBuyingPower(accountSeq, 'USD').catch(() => 0),
   ]);
 
   const positions = holdings.items.map((item) => toPosition(item, usdKrw));
@@ -100,11 +122,9 @@ export async function getSnapshot(): Promise<{ summary: AccountSummary; position
     total_asset_amount: totalMarketValueKrw,
     evaluated_profit_amount: evaluatedProfitKrw,
     profit_rate: tossRate,
-    // TODO: Toss 공개 API에 현금 잔액 엔드포인트 없음 (14개 경로 전수 확인).
-    //       파트너 API 또는 신규 엔드포인트 추가 시 여기서 반영.
-    //       현재는 .env의 CASH_KRW 로 수동 설정.
-    orderable_amount_krw: parseInt(process.env.CASH_KRW ?? '0', 10),
-    orderable_amount_usd: 0,
+    // /api/v1/buying-power — 미수 제외 현금 기반 주문가능금액 (통화별 조회)
+    orderable_amount_krw: cashKrw,
+    orderable_amount_usd: cashUsd,
     markets: {},
   };
   return { summary, positions };
@@ -114,5 +134,5 @@ export async function getExchangeRate(): Promise<{ rate: number; timestamp: stri
   const rate = await tossGet<ExchangeRateResult>('/api/v1/exchange-rate', {
     params: { baseCurrency: 'USD', quoteCurrency: 'KRW' },
   });
-  return { rate: num(rate.rate), timestamp: rate.validFrom };
+  return { rate: num(rate.midRate), timestamp: rate.validFrom };
 }

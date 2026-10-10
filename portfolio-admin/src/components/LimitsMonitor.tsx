@@ -52,6 +52,9 @@ export const LimitsMonitor = memo(function LimitsMonitor({ positions, totalAsset
 
     const leveraged = w(LEVERAGED);
     const crypto = w(CRYPTO);
+    // 설명줄은 실제 보유 중인 종목만 나열 (매도 종목이 남아 보이지 않게)
+    const held = (syms: Set<string>) =>
+      positions.filter((p) => syms.has(p.symbol)).map((p) => p.symbol).join("·") || "보유 없음";
     const count = positions.length;
     const below2 = positions.filter((p) => (p.market_value / totalAsset) * 100 < LIMITS.minWeight).length;
 
@@ -69,13 +72,13 @@ export const LimitsMonitor = memo(function LimitsMonitor({ positions, totalAsset
         label: `레버리지 합계 ≤ ${LIMITS.leveraged}%`,
         value: `${leveraged.toFixed(1)}%`,
         status: judge(leveraged, LIMITS.leveraged),
-        detail: "QLD·TQQQ·PTIR·CONL·ETHU·BITU",
+        detail: held(LEVERAGED),
       },
       {
         label: `크립토 연동 ≤ ${LIMITS.crypto}%`,
         value: `${crypto.toFixed(1)}%`,
         status: judge(crypto, LIMITS.crypto),
-        detail: "가격 베팅 + 간접(IREN·BMNR) 포함",
+        detail: `가격 베팅 + 간접 — ${held(CRYPTO)}`,
       },
       {
         label: `종목 수 ≤ ${LIMITS.maxPositions}개`,

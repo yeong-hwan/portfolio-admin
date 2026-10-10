@@ -67,6 +67,11 @@ export interface HoldingsResponse {
   items: HoldingItem[];
 }
 
+export interface BuyingPowerResult {
+  currency: 'KRW' | 'USD';
+  cashBuyingPower: string;
+}
+
 export interface ExchangeRateResult {
   baseCurrency: string;
   quoteCurrency: string;

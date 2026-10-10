@@ -23,6 +23,7 @@ import { DrawdownChart } from "./components/DrawdownChart";
 import { DividendCard } from "./components/DividendCard";
 import { InflationCompass } from "./components/InflationCompass";
 import { MarketEnvironment } from "./components/MarketEnvironment";
+import { DropDiagnosis } from "./components/DropDiagnosis";
 import { RebalanceCard } from "./components/RebalanceCard";
 import { QqqDrawdown } from "./components/QqqDrawdown";
 import { LimitsMonitor } from "./components/LimitsMonitor";
@@ -118,7 +119,9 @@ export default function App() {
     refresh,
   } = usePortfolio();
 
-  const cashKrw = snapshot?.summary.orderable_amount_krw ?? 0;
+  const cashKrw =
+    (snapshot?.summary.orderable_amount_krw ?? 0) +
+    (snapshot?.summary.orderable_amount_usd ?? 0) * (exchangeRate?.rate ?? 0);
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
@@ -262,6 +265,7 @@ export default function App() {
             const s03 = (
               <div className="space-y-6">
                 <SectionHeader no="03" title="시장 환경" />
+                <DropDiagnosis />
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-stretch">
                   <div className={wide ? "lg:col-span-5" : "lg:col-span-3"}>
                     <InflationCompass />

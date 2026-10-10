@@ -16,7 +16,7 @@ export interface Indicator {
 
 // --- 공통 fetch 헬퍼 ---
 
-async function fetchFredSeries(id: string, startDate: string): Promise<SeriesPoint[]> {
+export async function fetchFredSeries(id: string, startDate: string): Promise<SeriesPoint[]> {
   const url = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${startDate}`;
   const resp = await fetch(url, { headers: { 'User-Agent': UA } });
   if (!resp.ok) throw new Error(`FRED ${id} failed (${resp.status})`);
@@ -30,7 +30,7 @@ async function fetchFredSeries(id: string, startDate: string): Promise<SeriesPoi
   return rows;
 }
 
-async function fetchYahooCloseSeries(symbol: string, range = '2y'): Promise<SeriesPoint[]> {
+export async function fetchYahooCloseSeries(symbol: string, range = '2y'): Promise<SeriesPoint[]> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`;
   // 429(레이트리밋) 백오프 재시도
   let resp: Response | null = null;

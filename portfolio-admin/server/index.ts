@@ -3,7 +3,7 @@ import cors from "cors";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { getAccounts, getSnapshot, getExchangeRate, clearTokenCache } from "./toss-api/index.js";
+import { getAccounts, getSnapshot, getExchangeRate, getTotalCashKrw, clearTokenCache } from "./toss-api/index.js";
 import { computePortfolioCandles } from "./portfolio-candles.js";
 import { getPerformanceMetrics } from "./performance.js";
 import { getCorrelationMatrix } from "./correlation.js";
@@ -541,8 +541,8 @@ const perfCached = makeCached("performance-metrics", 10 * 60 * 1000, () => getPe
 app.get("/api/performance-metrics", perfCached.handler);
 
 // API: Portfolio candlestick (order history + historical OHLC)
-const candlesCached = makeCached("portfolio-candles", 5 * 60 * 1000, () =>
-  computePortfolioCandles(parseInt(process.env.CASH_KRW ?? "0", 10))
+const candlesCached = makeCached("portfolio-candles", 5 * 60 * 1000, async () =>
+  computePortfolioCandles(await getTotalCashKrw().catch(() => 0))
 );
 app.get("/api/portfolio-candles", candlesCached.handler);
 
@@ -587,6 +587,13 @@ app.get("/api/market-env/geo", geoCached.handler);
 // API: 보유 종목 펀더멘털 (FCF·순현금·런웨이) — stockanalysis, 주 1회 갱신
 const fundamentalsCached = makeCached("fundamentals", 7 * 24 * 60 * 60 * 1000, () => computeFundamentals());
 app.get("/api/fundamentals", fundamentalsCached.handler);
+
+// API: 오늘 하락 진단 — 낙폭 원인 분해(시장/환율/개별) + 모으기/관망 판정
+const dropDiagCached = makeCached("drop-diagnosis", 10 * 60 * 1000, async () => {
+  const { computeDropDiagnosis } = await import("./drop-diagnosis.js");
+  return computeDropDiagnosis();
+});
+app.get("/api/drop-diagnosis", dropDiagCached.handler);
 
 // API: QQQ 고점 대비 드로다운 — TQQQ 분할 매수 래더 트리거용
 const qqqDdCached = makeCached("qqq-drawdown", QUANT_TTL, async () => {
@@ -721,7 +728,7 @@ const DEFAULT_REBALANCE = {
     { name: "L3 지능 플랫폼·응용", target: 25, band: 0.25, symbols: ["PLTR", "PTIR", "DNA", "GOOG", "RXRX"] },
     { name: "L4 자율 시스템", target: 10, band: 0.25, symbols: ["RKLB", "ITA", "KTOS", "AVAV", "REMX"] },
     { name: "L5 코어·인컴", target: 15, band: 0.25, symbols: ["SCHD", "QLD", "ULTY", "TQQQ"] },
-    { name: "테제 무관", target: 10, band: 0.35, symbols: ["ETHU", "BITU", "BITO", "CRCL", "COIN", "CONL", "NVO", "HOOD", "HIMS", "FIG", "BMNR"] },
+    { name: "테제 무관", target: 10, band: 0.35, symbols: ["ETHU", "BITU", "BITO", "CRCL", "COIN", "CONL", "HOOD", "HIMS"] },
   ],
 };
 app.get("/api/rebalance", async (_req, res) => {
