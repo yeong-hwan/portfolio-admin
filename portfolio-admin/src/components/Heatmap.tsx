@@ -19,7 +19,7 @@ function getTotalColor(rate: number): string {
   if (r >= 40) return "#059669";
   if (r >= 20) return "#0d9488";
   if (r >= 10) return "#14b8a6";
-  if (r >= -10) return "#374151";
+  if (r >= -10) return "#404040";
   if (r >= -20) return "#ef4444";
   if (r >= -40) return "#dc2626";
   return "#b91c1c";
@@ -31,7 +31,7 @@ function getDailyColor(rate: number): string {
   if (r >= 5) return "#059669";
   if (r >= 2) return "#0d9488";
   if (r >= 0.5) return "#14b8a6";
-  if (r >= -0.5) return "#374151";
+  if (r >= -0.5) return "#404040";
   if (r >= -2) return "#ef4444";
   if (r >= -5) return "#dc2626";
   return "#b91c1c";
@@ -200,12 +200,12 @@ export const Heatmap = memo(function Heatmap({ positions, cashKrw = 0 }: { posit
 
   const todayLegend: [string, string][] = [
     ["#b91c1c", "-5%"], ["#dc2626", "-2%"], ["#ef4444", "-0.5%"],
-    ["#374151", "0%"],
+    ["#404040", "0%"],
     ["#14b8a6", "+0.5%"], ["#0d9488", "+2%"], ["#059669", "+5%"],
   ];
   const totalLegend: [string, string][] = [
     ["#b91c1c", "-40%"], ["#dc2626", "-20%"], ["#ef4444", "-10%"],
-    ["#374151", "0%"],
+    ["#404040", "0%"],
     ["#14b8a6", "+10%"], ["#0d9488", "+20%"], ["#059669", "+40%"],
   ];
   const legend = mode === "today" ? todayLegend : totalLegend;

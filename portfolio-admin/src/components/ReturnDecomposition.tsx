@@ -70,14 +70,14 @@ export const ReturnDecomposition = memo(function ReturnDecomposition() {
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="month"
-              tick={{ fill: "#6b7280", fontSize: 10 }}
+              tick={{ fill: "#737373", fontSize: 10 }}
               tickFormatter={(m: string) => m.slice(2).replace("-", "/")}
               minTickGap={24}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "#6b7280", fontSize: 10 }}
+              tick={{ fill: "#737373", fontSize: 10 }}
               tickFormatter={(v: number) => v + "%"}
               width={40}
               axisLine={false}
@@ -86,12 +86,12 @@ export const ReturnDecomposition = memo(function ReturnDecomposition() {
             <Tooltip
               cursor={{ fill: "rgba(255,255,255,0.04)" }}
               contentStyle={{
-                background: "#111827",
+                background: "#171717",
                 border: "1px solid rgba(255,255,255,0.1)",
                 borderRadius: "0.75rem",
                 fontSize: "12px",
               }}
-              labelStyle={{ color: "#9ca3af" }}
+              labelStyle={{ color: "#a3a3a3" }}
               formatter={(v, name) => [`${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`, name]}
             />
             <Legend wrapperStyle={{ fontSize: "11px" }} />

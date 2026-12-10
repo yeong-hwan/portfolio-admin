@@ -59,16 +59,16 @@ export const FxChart = memo(function FxChart({ compact = false }: { compact?: bo
       height: containerRef.current.clientHeight || (compact ? 410 : 380),
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#9ca3af",
+        textColor: "#a3a3a3",
         fontFamily: "inherit",
       },
       grid: {
-        vertLines: { color: "#1f2937" },
-        horzLines: { color: "#1f2937" },
+        vertLines: { color: "#262626" },
+        horzLines: { color: "#262626" },
       },
       crosshair: { mode: 1 },
-      rightPriceScale: { borderColor: "#374151" },
-      timeScale: { borderColor: "#374151", timeVisible: false },
+      rightPriceScale: { borderColor: "#404040" },
+      timeScale: { borderColor: "#404040", timeVisible: false },
     });
 
     const series = chart.addSeries(CandlestickSeries, {

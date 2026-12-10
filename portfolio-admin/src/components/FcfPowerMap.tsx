@@ -181,20 +181,20 @@ export const FcfPowerMap = memo(function FcfPowerMap({ positions }: { positions:
             <polyline points={isoPts.join(" ")} fill="none" stroke="#f3cf57" strokeWidth="2.2" opacity="0.95" />
             {/* 축 눈금 */}
             {[0.02, 0.04, 0.06, 0.08, 0.10].map((v) => (
-              <text key={v} x={xAt(v)} y={PAD_T + plotH + 16} textAnchor="middle" fontSize="11" fill="#6b7280">{(v * 100).toFixed(0)}%</text>
+              <text key={v} x={xAt(v)} y={PAD_T + plotH + 16} textAnchor="middle" fontSize="11" fill="#737373">{(v * 100).toFixed(0)}%</text>
             ))}
             {[0, 0.10, 0.20, 0.30].map((v) => (
-              <text key={v} x={PAD_L - 7} y={yAt(v) + 4} textAnchor="end" fontSize="11" fill="#6b7280">{(v * 100).toFixed(0)}%</text>
+              <text key={v} x={PAD_L - 7} y={yAt(v) + 4} textAnchor="end" fontSize="11" fill="#737373">{(v * 100).toFixed(0)}%</text>
             ))}
             {/* 축 제목 */}
-            <text x={PAD_L + plotW / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="#9ca3af">현재 FCF 수익률 Y →</text>
-            <text x={12} y={PAD_T + plotH / 2} textAnchor="middle" fontSize="11" fill="#9ca3af" transform={`rotate(-90 12 ${PAD_T + plotH / 2})`}>FCF 성장률 g ↓</text>
+            <text x={PAD_L + plotW / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="#a3a3a3">현재 FCF 수익률 Y →</text>
+            <text x={12} y={PAD_T + plotH / 2} textAnchor="middle" fontSize="11" fill="#a3a3a3" transform={`rotate(-90 12 ${PAD_T + plotH / 2})`}>FCF 성장률 g ↓</text>
             {/* 종목 점 + 충돌 회피 라벨 */}
             {points.map((p) => {
               const lp = labels.get(p.symbol);
               return (
                 <g key={p.symbol}>
-                  <circle cx={px(p)} cy={py(p)} r="4.5" fill={p.capped ? "#f3cf57" : "#fff"} stroke="#111827" strokeWidth="1.5" opacity={p.assumed ? 0.55 : 1} />
+                  <circle cx={px(p)} cy={py(p)} r="4.5" fill={p.capped ? "#f3cf57" : "#fff"} stroke="#171717" strokeWidth="1.5" opacity={p.assumed ? 0.55 : 1} />
                   {lp && (
                     <text
                       x={lp.lx} y={lp.ly}

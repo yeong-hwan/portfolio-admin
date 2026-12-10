@@ -37,7 +37,7 @@ export const AllocationChart = memo(function AllocationChart({ positions, cashKr
         name: `기타 (${rest.length})`,
         value: restValue,
         pct: (restValue / total) * 100,
-        color: "#6b7280",
+        color: "#737373",
       });
     }
 
@@ -75,8 +75,8 @@ export const AllocationChart = memo(function AllocationChart({ positions, cashKr
             </Pie>
             <Tooltip
               contentStyle={{
-                backgroundColor: "#1f2937",
-                border: "1px solid #374151",
+                backgroundColor: "#262626",
+                border: "1px solid #404040",
                 borderRadius: "12px",
                 fontSize: "13px",
               }}

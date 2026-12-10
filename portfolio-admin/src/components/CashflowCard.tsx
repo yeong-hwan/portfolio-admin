@@ -104,14 +104,14 @@ export const CashflowCard = memo(function CashflowCard({ totalAsset }: Props) {
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis
                 dataKey="month"
-                tick={{ fill: "#6b7280", fontSize: 10 }}
+                tick={{ fill: "#737373", fontSize: 10 }}
                 tickFormatter={(m: string) => m.slice(2).replace("-", "/")}
                 minTickGap={20}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: "#6b7280", fontSize: 10 }}
+                tick={{ fill: "#737373", fontSize: 10 }}
                 tickFormatter={(v: number) => (isMasked() ? MASK : Math.round(v / 10000).toLocaleString() + "만")}
                 width={48}
                 axisLine={false}
@@ -120,12 +120,12 @@ export const CashflowCard = memo(function CashflowCard({ totalAsset }: Props) {
               <Tooltip
                 cursor={{ fill: "rgba(255,255,255,0.04)" }}
                 contentStyle={{
-                  background: "#111827",
+                  background: "#171717",
                   border: "1px solid rgba(255,255,255,0.1)",
                   borderRadius: "0.75rem",
                   fontSize: "12px",
                 }}
-                labelStyle={{ color: "#9ca3af" }}
+                labelStyle={{ color: "#a3a3a3" }}
                 formatter={(v) => [`₩ ${fmt(Number(v))} (${fmtMan(Number(v))})`, "추정 투입"]}
               />
               <Bar dataKey="amountKrw" fill="#3b82f6" fillOpacity={0.75} radius={[3, 3, 0, 0]} />

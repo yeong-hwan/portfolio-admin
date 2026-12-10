@@ -208,26 +208,26 @@ export const TrendChart = memo(function TrendChart({ checkpoints, onRefresh }: T
             margin={{ top: 5, right: 10, left: 10, bottom: 0 }}
             barCategoryGap="20%"
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#404040" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fill: "#9ca3af", fontSize: 11 }}
+              tick={{ fill: "#a3a3a3", fontSize: 11 }}
               tickFormatter={(v) => v.slice(5)}
-              stroke="#4b5563"
+              stroke="#525252"
               tickLine={false}
             />
             <YAxis
               domain={[yMin, yMax]}
-              tick={{ fill: "#9ca3af", fontSize: 11 }}
+              tick={{ fill: "#a3a3a3", fontSize: 11 }}
               tickFormatter={(v) =>
                 v === 0 ? "0" : `${v >= 0 ? "+" : ""}${(v / 10000).toFixed(0)}만`
               }
-              stroke="#4b5563"
+              stroke="#525252"
               tickLine={false}
               axisLine={false}
               width={55}
             />
-            <ReferenceLine y={0} stroke="#6b7280" strokeDasharray="4 2" />
+            <ReferenceLine y={0} stroke="#737373" strokeDasharray="4 2" />
             <Tooltip
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;

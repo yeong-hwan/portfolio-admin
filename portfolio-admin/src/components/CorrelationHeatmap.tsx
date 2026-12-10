@@ -17,7 +17,7 @@ function corrColor(v: number): string {
 }
 
 function textColor(v: number): string {
-  return Math.abs(v) > 0.5 ? "#ffffff" : "#d1d5db";
+  return Math.abs(v) > 0.5 ? "#ffffff" : "#d4d4d4";
 }
 
 const LABEL_W = 56;

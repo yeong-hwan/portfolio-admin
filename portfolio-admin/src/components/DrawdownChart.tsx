@@ -75,14 +75,14 @@ export const DrawdownChart = memo(function DrawdownChart() {
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fill: "#6b7280", fontSize: 10 }}
+              tick={{ fill: "#737373", fontSize: 10 }}
               tickFormatter={(d: string) => d.slice(2, 7).replace("-", "/")}
               minTickGap={40}
               axisLine={false}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "#6b7280", fontSize: 10 }}
+              tick={{ fill: "#737373", fontSize: 10 }}
               tickFormatter={(v: number) => v + "%"}
               width={42}
               axisLine={false}
@@ -90,16 +90,16 @@ export const DrawdownChart = memo(function DrawdownChart() {
             />
             <Tooltip
               contentStyle={{
-                background: "#111827",
+                background: "#171717",
                 border: "1px solid rgba(255,255,255,0.1)",
                 borderRadius: "0.75rem",
                 fontSize: "12px",
               }}
-              labelStyle={{ color: "#9ca3af" }}
+              labelStyle={{ color: "#a3a3a3" }}
               formatter={(v, name) => [`${Number(v).toFixed(2)}%`, name]}
             />
             <Area type="monotone" dataKey="내포트" stroke="#f43f5e" strokeWidth={1.5} fill="url(#ddGradient)" dot={false} />
-            <Area type="monotone" dataKey="SPY적립" stroke="#6b7280" strokeWidth={1.5} strokeDasharray="4 3" fill="none" dot={false} />
+            <Area type="monotone" dataKey="SPY적립" stroke="#737373" strokeWidth={1.5} strokeDasharray="4 3" fill="none" dot={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

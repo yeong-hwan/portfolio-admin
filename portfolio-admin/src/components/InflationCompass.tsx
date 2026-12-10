@@ -33,7 +33,7 @@ const QUADRANT_COLOR: Record<Quadrant, string> = {
   XLE: "#f59e0b",
   XLK: "#3b82f6",
   XLU: "#a78bfa",
-  DEFENSE: "#6b7280",
+  DEFENSE: "#737373",
 };
 
 const QUADRANT_NAME: Record<Quadrant, string> = {
