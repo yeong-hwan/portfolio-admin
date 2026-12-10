@@ -21,6 +21,8 @@ export interface CashflowResult {
   residualCashKrw: number;
   deposits: Array<{ date: string; amountKrw: number }>;
   monthly: Array<{ month: string; amountKrw: number }>;
+  /** 일별 가상 현금 잔고 (해당일 주문 반영 후, 주문 있는 날만) */
+  cashSeries: Array<{ date: string; cashKrw: number }>;
 }
 
 // 주문 체결 이력을 시간순으로 리플레이하며 가상 현금 잔고를 추적.
@@ -56,6 +58,7 @@ export async function computeCashflow(): Promise<CashflowResult | null> {
   let totalSell = 0;
   let totalDeposit = 0;
   const depositsByDate = new Map<string, number>();
+  const cashByDate = new Map<string, number>();
 
   for (const o of orders) {
     const date = o.filledAt.split('T')[0];
@@ -78,6 +81,7 @@ export async function computeCashflow(): Promise<CashflowResult | null> {
       totalSell += proceeds;
       cash += proceeds;
     }
+    cashByDate.set(date, cash);
   }
 
   const deposits = [...depositsByDate.entries()]
@@ -104,5 +108,8 @@ export async function computeCashflow(): Promise<CashflowResult | null> {
     residualCashKrw: cash,
     deposits,
     monthly,
+    cashSeries: [...cashByDate.entries()]
+      .map(([date, cashKrw]) => ({ date, cashKrw }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
   };
 }

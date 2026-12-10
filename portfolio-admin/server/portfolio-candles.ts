@@ -5,6 +5,7 @@ import { getAllFilledOrders, FilledOrder } from './toss-api/orders.js';
 import { getHistoricalCandles } from './toss-api/market.js';
 import { resolveAccountSeq } from './toss-api/account.js';
 import { loadSplits, adjustOrdersForSplits } from './splits.js';
+import { computeCashflow } from './cashflow.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -85,13 +86,20 @@ function nearestRate(rates: Record<string, number>, date: string): number {
 
 // --- Portfolio candles cache ---
 
+// v2: 캐시는 주식 평가액만 저장 (현금은 매 호출 시 오버레이) — v1 캐시는 현금이 일부 섞여 있어 폐기
+const CANDLES_CACHE_VERSION = 2;
+
 interface CandlesCache {
+  version?: number;
   confirmedUntil: string; // candles up to this date are stable (closed market)
   candles: PortfolioCandle[];
 }
 
 async function loadCandlesCache(): Promise<CandlesCache | null> {
-  try { return JSON.parse(await fs.readFile(CANDLES_CACHE_FILE, 'utf-8')); } catch { return null; }
+  try {
+    const cache = JSON.parse(await fs.readFile(CANDLES_CACHE_FILE, 'utf-8')) as CandlesCache;
+    return cache.version === CANDLES_CACHE_VERSION ? cache : null;
+  } catch { return null; }
 }
 
 async function saveCandlesCache(cache: CandlesCache): Promise<void> {
@@ -144,7 +152,6 @@ function buildCandles(
   fxRates: Record<string, number>,
   fromDate: string,
   toDate: string,
-  cashKrw = 0,
 ): PortfolioCandle[] {
   // Pre-compute sanitized maps and sorted date arrays once per symbol
   const sanitizedBySymbol: Record<string, ReturnType<typeof sanitizeCandleMap>> = {};
@@ -197,7 +204,7 @@ function buildCandles(
       close += qty * c.close * fx;
     }
 
-    if (!skip) result.push({ date, open: open + cashKrw, high: high + cashKrw, low: low + cashKrw, close: close + cashKrw });
+    if (!skip) result.push({ date, open, high, low, close });
   }
 
   return result;
@@ -307,8 +314,8 @@ export async function computePortfolioCandles(cashKrw = 0): Promise<PortfolioCan
   const hasUsd = symbols.some(s => symbolCurrency[s] === 'USD');
   const fxRates = hasUsd ? await getHistoricalFxRates(allFromDate) : {};
 
-  // Fresh candles for the recompute window
-  const freshCandles = buildCandles(orders, candlesBySymbol, symbolCurrency, fxRates, recomputeFrom, today, cashKrw);
+  // Fresh candles for the recompute window (주식 평가액만 — 현금은 아래에서 오버레이)
+  const freshCandles = buildCandles(orders, candlesBySymbol, symbolCurrency, fxRates, recomputeFrom, today);
 
   // Merge: confirmed cache + fresh window (fresh overwrites overlapping dates)
   const cachedStable = (cache?.candles ?? []).filter(c => c.date < recomputeFrom);
@@ -316,7 +323,23 @@ export async function computePortfolioCandles(cashKrw = 0): Promise<PortfolioCan
 
   // Save cache — mark yesterday as confirmed (today's market may still be open)
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-  await saveCandlesCache({ confirmedUntil: yesterday, candles: merged });
+  await saveCandlesCache({ version: CANDLES_CACHE_VERSION, confirmedUntil: yesterday, candles: merged });
 
-  return merged;
+  if (!merged.length) return merged;
+
+  // 현금 오버레이: 주문 리플레이 가상 현금(매수 −, 매도 +, 입금 추정) + 미설명분 보정.
+  // 미설명분 = 실제 현금(cashKrw) − 가상 잔여 현금. 배당·미투자 입금 등 주문에 없는 유입이므로
+  // 발생 시점을 알 수 없어 기간에 선형 귀속 — 오늘 캔들은 실제 총자산과 일치한다.
+  const cashflow = await computeCashflow().catch(() => null);
+  const cs = cashflow?.cashSeries ?? [];
+  const unexplained = cashKrw > 0 ? cashKrw - (cashflow?.residualCashKrw ?? 0) : 0;
+  const t0 = Date.parse(merged[0].date);
+  const span = Math.max(1, Date.parse(merged[merged.length - 1].date) - t0);
+  let ci = -1;
+  return merged.map(c => {
+    while (ci + 1 < cs.length && cs[ci + 1].date <= c.date) ci++;
+    const virtualCash = ci >= 0 ? cs[ci].cashKrw : 0;
+    const cash = Math.max(0, virtualCash + unexplained * ((Date.parse(c.date) - t0) / span));
+    return { date: c.date, open: c.open + cash, high: c.high + cash, low: c.low + cash, close: c.close + cash };
+  });
 }

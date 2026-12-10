@@ -73,27 +73,26 @@ async function fetchYahoo(symbol: string, fromDate: string, toDate: string): Pro
 
 export async function getHistoricalCandles(symbol: string, fromDate: string): Promise<DayCandle[]> {
   const today = new Date().toISOString().split('T')[0];
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
   const cache = await loadCandleCache(symbol);
 
-  if (cache && cache.fetchedUntil >= yesterday) {
+  // 당일 첫 호출에만 증분 리페치 (어제 기준이면 미 금요일 종가가 하루 늦게 반영됨)
+  if (cache && cache.fetchedUntil >= today) {
     return cache.candles.filter(c => c.date >= fromDate);
   }
 
   if (cache && cache.fetchedUntil >= fromDate) {
-    const nextDay = new Date(cache.fetchedUntil);
-    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-    const fetchFrom = nextDay.toISOString().split('T')[0];
-
-    if (fetchFrom <= today) {
-      const newCandles = await fetchYahoo(symbol, fetchFrom, today);
+    // fetchedUntil 당일 캔들이 장중 부분 캔들일 수 있어 그 날짜부터 다시 받아 덮어쓴다
+    try {
+      const newCandles = await fetchYahoo(symbol, cache.fetchedUntil, today);
       const merged = [...new Map(
         [...cache.candles, ...newCandles].map(c => [c.date, c])
       ).values()].sort((a, b) => a.date.localeCompare(b.date));
       await saveCandleCache({ symbol, fetchedUntil: today, candles: merged });
       return merged.filter(c => c.date >= fromDate);
+    } catch {
+      // Yahoo 실패(429 등) 시 스테일 캐시로 폴백 — 빈 결과로 차트가 무너지는 것 방지
+      return cache.candles.filter(c => c.date >= fromDate);
     }
-    return cache.candles.filter(c => c.date >= fromDate);
   }
 
   const candles = await fetchYahoo(symbol, fromDate, today);
