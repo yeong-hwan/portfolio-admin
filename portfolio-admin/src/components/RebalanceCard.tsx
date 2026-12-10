@@ -7,6 +7,8 @@ interface Bucket {
   target: number; // %
   band: number;   // 상대 밴드 (0.25 = ±25%)
   symbols: string[];
+  /** 매도 예정: "all" = 버킷 전 종목, 배열 = 해당 심볼만 */
+  sellPlanned?: "all" | string[];
 }
 
 interface RebalanceConfig {
@@ -16,8 +18,25 @@ interface RebalanceConfig {
 interface Props {
   positions: Position[];
   totalAsset: number;
+  cashKrw?: number;
   monthlySavingKrw?: number;
 }
+
+// 현금(L0) 동적 목표: QQQ 고점 대비 낙폭 계단 — 상승장에 비축, 하락장에 래더 투입
+// 게이지 스케일 0~16%, 각 티어 존을 서로 다른 색으로 그린다
+const CASH_GAUGE_MAX = 16;
+const CASH_TIERS = [
+  { floor: -0.03, target: 12, ddLabel: "0~−3%", phase: "상승 지속", zoneFrom: 10, zoneTo: 16,
+    zone: "bg-emerald-400/15", zoneActive: "bg-emerald-400/50", text: "text-emerald-400", chip: "bg-emerald-500/10", chipActive: "bg-emerald-500/25" },
+  { floor: -0.10, target: 8, ddLabel: "−3~−10%", phase: "조정", zoneFrom: 6.5, zoneTo: 10,
+    zone: "bg-sky-400/15", zoneActive: "bg-sky-400/50", text: "text-sky-400", chip: "bg-sky-500/10", chipActive: "bg-sky-500/25" },
+  { floor: -0.20, target: 5, ddLabel: "−10~−20%", phase: "하락장", zoneFrom: 3.5, zoneTo: 6.5,
+    zone: "bg-amber-400/15", zoneActive: "bg-amber-400/50", text: "text-amber-400", chip: "bg-amber-500/10", chipActive: "bg-amber-500/25" },
+  { floor: -Infinity, target: 2, ddLabel: "−20%+", phase: "약세장", zoneFrom: 0, zoneTo: 3.5,
+    zone: "bg-rose-400/15", zoneActive: "bg-rose-400/50", text: "text-rose-400", chip: "bg-rose-500/10", chipActive: "bg-rose-500/25" },
+];
+// 변동성 게이트: QQQ 20일 실현 변동성이 이 값을 넘는 동안은 낙폭과 무관하게 최상단 티어(12%) 유지
+const VOL_GATE = 0.30;
 
 function fmtMan(n: number): string {
   if (isMasked()) return MASK;
@@ -38,7 +57,109 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset }: Props) {
+// 현금(L0) 레이어 행 — 버킷 테이블 위에 별도 표시 (목표가 동적이라 편집·100% 합산에서 제외)
+function CashLayerRow({ cashKrw, totalAsset }: { cashKrw: number; totalAsset: number }) {
+  const [dd, setDd] = useState<number | null>(null);
+  const [vol, setVol] = useState<number | null>(null);
+  const [stressed, setStressed] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/qqq-drawdown")
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d?.drawdown === "number") setDd(d.drawdown);
+        if (typeof d?.realizedVol20 === "number") setVol(d.realizedVol20);
+      })
+      .catch(() => {});
+    fetch("/api/drop-diagnosis")
+      .then((r) => r.json())
+      .then((d) => setStressed((d?.hyOas?.stressed ?? false) || (d?.vixTerm?.backwardation ?? false)))
+      .catch(() => {});
+  }, []);
+
+  const totalWithCash = totalAsset + cashKrw;
+  if (dd == null || totalWithCash <= 0) return null;
+
+  const volGated = vol != null && vol > VOL_GATE;
+  const tier = volGated
+    ? CASH_TIERS[0]
+    : CASH_TIERS.find((t) => dd > t.floor) ?? CASH_TIERS[CASH_TIERS.length - 1];
+  const holdDeploy = stressed || volGated;
+  const current = (cashKrw / totalWithCash) * 100;
+  const threshold = Math.min(5, tier.target * 0.25);
+  const drift = current - tier.target;
+  const status: "over" | "under" | "ok" =
+    drift > threshold ? "over" : drift < -threshold ? "under" : "ok";
+  const adjustKrw = (drift / 100) * totalWithCash;
+  const pos = (Math.min(Math.max(current, 0), CASH_GAUGE_MAX) / CASH_GAUGE_MAX) * 100;
+
+  return (
+    <div className="border-b border-white/[0.08] bg-white/[0.015]">
+      <div className="px-5 py-2.5 flex items-center gap-4">
+        <div className="w-40 shrink-0">
+          <p className="text-sm text-gray-300">현금 (L0)</p>
+          <p className="text-xs text-gray-600">
+            QQQ {(dd * 100).toFixed(1)}%
+            {vol != null && <span className={volGated ? "text-amber-400" : ""}> · 변동성 {(vol * 100).toFixed(0)}%</span>}
+            {" · "}{fmtMan(cashKrw)}
+          </p>
+        </div>
+        {/* 4-티어 밴드 게이지: 0~16% 스케일, 티어별 색상 존 */}
+        <div className="flex-1 relative h-4 bg-white/[0.04] rounded-full overflow-hidden">
+          {CASH_TIERS.map((t) => (
+            <div
+              key={t.target}
+              className={`absolute inset-y-0 ${t === tier ? t.zoneActive : t.zone}`}
+              style={{
+                left: `${(t.zoneFrom / CASH_GAUGE_MAX) * 100}%`,
+                width: `${((t.zoneTo - t.zoneFrom) / CASH_GAUGE_MAX) * 100}%`,
+              }}
+            />
+          ))}
+          <div className="absolute inset-y-0 w-px bg-gray-300" style={{ left: `${(tier.target / CASH_GAUGE_MAX) * 100}%` }} />
+          <div className="absolute inset-y-0.5 w-2 rounded-full bg-white/90" style={{ left: `calc(${pos}% - 4px)` }} />
+        </div>
+        <div className="w-40 shrink-0 text-right text-[13px] tabular-nums">
+          <span className="text-white font-semibold">{current.toFixed(1)}%</span>
+          <span className="text-gray-600"> / {tier.target}%</span>
+          <span className="text-gray-600"> (±{threshold.toFixed(1)})</span>
+        </div>
+        <span className={`shrink-0 w-28 text-center text-xs px-2 py-1 rounded-full ${
+          status === "over" ? "text-rose-400 bg-rose-500/10"
+          : status === "under" ? "text-blue-400 bg-blue-500/10"
+          : "text-emerald-400 bg-emerald-500/10"
+        }`}>
+          {status === "over"
+            ? (holdDeploy ? "초과 — 투입 보류" : `초과 ${fmtMan(adjustKrw)}`)
+            : status === "under" ? `비축 ${fmtMan(-adjustKrw)}` : "밴드 내"}
+        </span>
+      </div>
+      {/* 티어 범례 + 상태 */}
+      <div className="px-5 pb-2.5 -mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+        {/* 게이지와 동일한 좌→우(빨·주·파·초) 순서 */}
+        {[...CASH_TIERS].reverse().map((t) => (
+          <span
+            key={t.target}
+            className={`px-1.5 py-0.5 rounded ${t.text} ${
+              t === tier ? `${t.chipActive} ring-1 ring-current font-semibold` : `${t.chip} opacity-50`
+            }`}
+          >
+            QQQ {t.ddLabel} → {t.target}%
+          </span>
+        ))}
+        <span className="text-gray-600 ml-1">
+          {volGated
+            ? `변동성 게이트 — QQQ 20일 변동성 ${VOL_GATE * 100}% 초과, 낙폭 무관 12% 유지 (진정 후 계단대로 투입)`
+            : stressed
+            ? "HY/VIX 경보 — 현금 하향(매수 투입) 보류, 적립만 유지"
+            : status === "over" ? "초과분은 래더 레벨 도달 시 투입" : status === "under" ? "밴드 상단 매도 대금은 재투자 대신 현금 비축" : "현재 티어 목표 부합"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset, cashKrw = 0 }: Props) {
   useMasked(); // 마스킹 토글 시 리렌더 구독
   const [config, setConfig] = useState<RebalanceConfig | null>(null);
   const [monthlySaving, setMonthlySaving] = useState(4_000_000);
@@ -173,6 +294,7 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
 
       {/* 버킷 테이블 */}
       <div className="border-y border-white/[0.08]">
+        {!editing && <CashLayerRow cashKrw={cashKrw} totalAsset={totalAsset} />}
         {analysis.rows.map((r, i) => {
           const barColor = r.status === "over" ? "bg-rose-500/70" : r.status === "under" ? "bg-blue-500/70" : "bg-emerald-500/60";
           const pos = Math.min(Math.max(r.current, 0), 50) / 50 * 100;
@@ -258,10 +380,16 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
                   {holdings.map((p) => {
                     const w = (p.market_value / totalAsset) * 100;
                     const inBucket = r.valueKrw > 0 ? (p.market_value / r.valueKrw) * 100 : 0;
+                    const sellPlanned = r.sellPlanned === "all" || (Array.isArray(r.sellPlanned) && r.sellPlanned.includes(p.symbol));
                     return (
                       <div key={p.symbol} className="px-4 py-2 flex items-center gap-3">
                         <span className="w-14 shrink-0 text-[13px] font-medium text-gray-300">{p.symbol}</span>
                         <span className="w-32 shrink-0 text-xs text-gray-600 truncate">{p.name}</span>
+                        {sellPlanned && (
+                          <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">
+                            매도 예정
+                          </span>
+                        )}
                         {/* 버킷 내 비중 바 */}
                         <div className="flex-1 h-2 bg-white/[0.04] rounded-full overflow-hidden">
                           <div className="h-full rounded-full bg-blue-500/50" style={{ width: `${Math.max(inBucket, 1)}%` }} />

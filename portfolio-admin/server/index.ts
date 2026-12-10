@@ -8,7 +8,7 @@ import { computePortfolioCandles } from "./portfolio-candles.js";
 import { getPerformanceMetrics } from "./performance.js";
 import { getCorrelationMatrix } from "./correlation.js";
 import { getMacroSensitivity } from "./macro.js";
-import { getQuantData } from "./quant.js";
+import { computeDca } from "./dca.js";
 import { getTqqqData } from "./tqqq-api.js";
 import { computeCashflow } from "./cashflow.js";
 import { getFxCandles, type FxInterval } from "./fx-candles.js";
@@ -158,12 +158,19 @@ setInterval(async () => {
 }, 10 * 60 * 1000);
 
 // API: Exchange rate (USD/KRW) from Toss Securities official API
+// 실패 시(IP 미허용 403 등) fx-rates.json의 마지막 환율로 폴백 — 달러 예수금이 0으로 계산되는 것 방지
 app.get("/api/exchange-rate", async (_req, res) => {
   try {
     const { rate, timestamp } = await getExchangeRate();
     res.json({ rate, timestamp });
   } catch (e: any) {
-    res.status(500).json({ error: e.message });
+    try {
+      const { rates } = JSON.parse(await fs.readFile(path.join(DATA_DIR, "fx-rates.json"), "utf-8"));
+      const lastDate = Object.keys(rates).sort().pop()!;
+      res.json({ rate: rates[lastDate], timestamp: lastDate, stale: true, error: e.message });
+    } catch {
+      res.status(500).json({ error: e.message });
+    }
   }
 });
 
@@ -569,8 +576,8 @@ const macroCached = makeCached("macro-sensitivity", 60 * 60 * 1000, () => getMac
 app.get("/api/macro-sensitivity", macroCached.handler);
 
 // API: Quant dashboard (ARDS-X regime + NASDAQ movers)
-const quantCached = makeCached("quant", QUANT_TTL, () => getQuantData());
-app.get("/api/quant", quantCached.handler);
+const dcaCached = makeCached("dca", QUANT_TTL, () => computeDca());
+app.get("/api/dca", dcaCached.handler);
 
 // API: Inflation Compass 국면 신호 (SPY 200MA × T5YIE 기반 4국면)
 const compassCached = makeCached("inflation-compass", 60 * 60 * 1000, () => computeInflationCompass());
@@ -612,12 +619,18 @@ const qqqDdCached = makeCached("qqq-drawdown", QUANT_TTL, async () => {
   // 주간 샘플링 (스파크라인용)
   const weekly = series.filter((_, i) => i % 5 === 4 || i === series.length - 1);
 
+  // 20일 실현 변동성 (연율) — 현금 투입 변동성 게이트용
+  const rets = candles.slice(-21).map((c, i, a) => (i ? Math.log(c.close / a[i - 1].close) : 0)).slice(1);
+  const mean = rets.reduce((s, r) => s + r, 0) / rets.length;
+  const realizedVol20 = Math.sqrt(rets.reduce((s, r) => s + (r - mean) ** 2, 0) / (rets.length - 1) * 252);
+
   return {
     asOf: last.date,
     price: last.close,
     ath,
     athDate,
     drawdown: last.close / ath - 1,
+    realizedVol20,
     ladder: [-0.10, -0.15, -0.20].map((level) => ({
       level,
       priceAt: ath * (1 + level),
@@ -723,12 +736,12 @@ const REBALANCE_FILE = path.join(DATA_DIR, "rebalance.json");
 // 기본 버킷: docs/investment-principles.md의 "컴퓨팅 100배" 테제 5레이어 구조. UI에서 수정 가능.
 const DEFAULT_REBALANCE = {
   buckets: [
-    { name: "L1 연산 실리콘", target: 25, band: 0.25, symbols: ["AMD", "SMH", "IONQ", "DRAM", "ANET", "NVDA", "TSM"] },
-    { name: "L2 컴퓨팅 전력", target: 15, band: 0.25, symbols: ["IREN", "URA", "GEV", "VRT"] },
-    { name: "L3 지능 플랫폼·응용", target: 25, band: 0.25, symbols: ["PLTR", "PTIR", "DNA", "GOOG", "RXRX"] },
-    { name: "L4 자율 시스템", target: 10, band: 0.25, symbols: ["RKLB", "ITA", "KTOS", "AVAV", "REMX"] },
-    { name: "L5 코어·인컴", target: 15, band: 0.25, symbols: ["SCHD", "QLD", "ULTY", "TQQQ"] },
-    { name: "테제 무관", target: 10, band: 0.35, symbols: ["ETHU", "BITU", "BITO", "CRCL", "COIN", "CONL", "HOOD", "HIMS"] },
+    { name: "L1 연산 실리콘", target: 25, band: 0.25, symbols: ["AMD", "SMH", "IONQ", "DRAM", "ANET", "NVDA", "TSM", "AVGO"], sellPlanned: ["SMH", "IONQ"] },
+    { name: "L2 컴퓨팅 전력", target: 15, band: 0.25, symbols: ["IREN", "URA", "GEV", "VRT"], sellPlanned: ["IREN"] },
+    { name: "L3 지능 플랫폼·응용", target: 25, band: 0.25, symbols: ["PLTR", "DNA", "GOOG"], sellPlanned: ["DNA"] },
+    { name: "L4 자율 시스템", target: 10, band: 0.25, symbols: ["RKLB", "ITA", "KTOS", "AVAV", "REMX"], sellPlanned: ["AVAV", "KTOS", "REMX"] },
+    { name: "L5 코어·인컴", target: 15, band: 0.25, symbols: ["SCHD", "QLD", "ULTY", "TQQQ"], sellPlanned: ["ULTY"] },
+    { name: "테제 무관", target: 10, band: 0.35, symbols: ["ETHU", "BITU", "BITO", "CRCL", "COIN", "CONL", "HOOD", "HIMS"], sellPlanned: "all" },
   ],
 };
 app.get("/api/rebalance", async (_req, res) => {
@@ -791,6 +804,38 @@ app.post("/api/auth/login", async (_req, res) => {
     res.json({ ok: true });
   } catch (e: any) {
     res.status(401).json({ error: e.message });
+  }
+});
+
+// API: 새 토스 Open API 키로 교체 — .env 갱신 + 토큰 캐시 초기화 + 즉시 검증
+app.post("/api/auth/credentials", async (req, res) => {
+  const clientId = String(req.body?.clientId ?? "").trim();
+  const clientSecret = String(req.body?.clientSecret ?? "").trim();
+  if (!clientId || !clientSecret) {
+    res.status(400).json({ error: "clientId와 clientSecret이 모두 필요합니다" });
+    return;
+  }
+  try {
+    const envPath = path.join(__dirname, "..", ".env");
+    let env = await fs.readFile(envPath, "utf-8");
+    const setVar = (src: string, key: string, value: string) => {
+      const re = new RegExp(`^${key}=.*$`, "m");
+      return re.test(src) ? src.replace(re, `${key}=${value}`) : `${src.trimEnd()}\n${key}=${value}\n`;
+    };
+    env = setVar(env, "TOSS_CLIENT_ID", clientId);
+    env = setVar(env, "TOSS_CLIENT_SECRET", clientSecret);
+    await fs.writeFile(envPath, env);
+    process.env.TOSS_CLIENT_ID = clientId;
+    process.env.TOSS_CLIENT_SECRET = clientSecret;
+    clearTokenCache();
+    await getAccounts();
+    res.json({ ok: true });
+  } catch (e: any) {
+    const msg: string = e?.message ?? String(e);
+    const kind = /IP address not allowed|허용되지 않은 IP/.test(msg)
+      ? "ip"
+      : msg.includes("OAuth token fetch failed") ? "credentials" : "unknown";
+    res.status(401).json({ error: msg, kind });
   }
 });
 

@@ -30,7 +30,7 @@ curl -s http://localhost:3001/api/snapshot
    cd portfolio-admin/data/computed
    rm -f portfolio-candles.json cashflow.json performance-metrics.json \
          tax.json dividends.json fundamentals.json correlation.json \
-         quant.json tqqq.json macro-sensitivity.json
+         dca.json tqqq.json macro-sensitivity.json
    ```
 2. **fetchedUntil 되돌리기** — `data/orders-cache.json`의 `fetchedUntil`을 며칠 전 날짜로 수정.
 3. **서버 재시작** — `makeCached`는 메모리에도 캐시를 들고 있어서 파일만 지우면 이전 값이 그대로 응답됨.

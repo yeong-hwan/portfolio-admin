@@ -3,14 +3,14 @@ import type { Position } from "../types";
 
 // 레버리지 단일종목 ETF → 기초 기업 매핑 (단일기업 합산용)
 const UNDERLYING: Record<string, string> = { PTIR: "PLTR", CONL: "COIN", NVDL: "NVDA" };
-// 레버리지 ETF (합계 상한 감시)
-const LEVERAGED = new Set(["QLD", "TQQQ", "PTIR", "CONL", "ETHU", "BITU", "NVDL"]);
+// 레버리지 ETF (합계 상한 감시) — QLD 적립은 지수 투자로 취급해 제외
+const LEVERAGED = new Set(["TQQQ", "PTIR", "CONL", "ETHU", "BITU", "NVDL"]);
 // 크립토 연동 (가격 베팅 + 간접)
 const CRYPTO = new Set(["ETHU", "BITU", "BITO", "CRCL", "COIN", "CONL", "BMNR", "IREN"]);
 
 const LIMITS = {
   singleCompany: 10,
-  leveraged: 15,
+  leveraged: 5,
   crypto: 15,
   maxPositions: 25,
   minWeight: 2,
