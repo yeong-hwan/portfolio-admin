@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  로그인 시 포트폴리오 대시보드 서버(:3001/:5173)를 자동 시작하는 launchd 설정.
+
+  설치:   cp scripts/com.portfolio-admin.plist ~/Library/LaunchAgents/
+          launchctl load ~/Library/LaunchAgents/com.portfolio-admin.plist
+  해제:   launchctl unload ~/Library/LaunchAgents/com.portfolio-admin.plist
+  로그:   /tmp/portfolio-dev.log
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.portfolio-admin</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>cd /Users/jang-yeonghwan/portfolio/portfolio-admin && npm run dev</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/tmp/portfolio-dev.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/portfolio-dev.log</string>
+</dict>
+</plist>
