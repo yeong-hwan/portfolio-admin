@@ -27,6 +27,8 @@ interface SeriesPoint {
   date: string;
   portfolio: number;
   benchmark: number;
+  qqq?: number;
+  qld?: number;
 }
 
 interface Metrics {
@@ -111,13 +113,13 @@ export function PerformanceMetrics() {
     const chart = createChart(containerRef.current, {
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#9ca3af",
+        textColor: "#a3a3a3",
         fontFamily: "inherit",
       },
-      grid: { vertLines: { color: "#1f2937" }, horzLines: { color: "#1f2937" } },
+      grid: { vertLines: { color: "#262626" }, horzLines: { color: "#262626" } },
       crosshair: { mode: 1 },
-      rightPriceScale: { borderColor: "#374151" },
-      timeScale: { borderColor: "#374151", timeVisible: false },
+      rightPriceScale: { borderColor: "#404040" },
+      timeScale: { borderColor: "#404040", timeVisible: false },
       width: containerRef.current.clientWidth,
       height: containerRef.current.clientHeight || 320,
     });
@@ -133,8 +135,20 @@ export function PerformanceMetrics() {
       priceFormat: krwFormat,
     });
     const spySeries = chart.addSeries(LineSeries, {
-      color: "#6b7280",
+      color: "#737373",
       lineWidth: 2,
+      lineStyle: 2, // dashed
+      priceFormat: krwFormat,
+    });
+    const qqqSeries = chart.addSeries(LineSeries, {
+      color: "#a78bfa",
+      lineWidth: 1,
+      lineStyle: 2, // dashed
+      priceFormat: krwFormat,
+    });
+    const qldSeries = chart.addSeries(LineSeries, {
+      color: "#f472b6",
+      lineWidth: 1,
       lineStyle: 2, // dashed
       priceFormat: krwFormat,
     });
@@ -144,6 +158,12 @@ export function PerformanceMetrics() {
     );
     spySeries.setData(
       data.series.map((p) => ({ time: p.date as any, value: p.benchmark }))
+    );
+    qqqSeries.setData(
+      data.series.filter((p) => p.qqq).map((p) => ({ time: p.date as any, value: p.qqq! }))
+    );
+    qldSeries.setData(
+      data.series.filter((p) => p.qld).map((p) => ({ time: p.date as any, value: p.qld! }))
     );
 
     chart.timeScale().fitContent();
@@ -244,11 +264,18 @@ export function PerformanceMetrics() {
                   <span className="w-4 h-0.5 bg-blue-400 inline-block" />내 포트폴리오
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                  <span className="w-4 h-0.5 bg-gray-500 inline-block rounded" style={{ borderTop: "2px dashed #6b7280" }} />SPY 적립 시뮬
+                  <span className="w-4 h-0.5 bg-gray-500 inline-block rounded" style={{ borderTop: "2px dashed #737373" }} />SPY 적립 시뮬
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <span className="w-4 h-0.5 inline-block rounded" style={{ borderTop: "1px dashed #a78bfa" }} />QQQ
+                </span>
+                <span className="flex items-center gap-1.5 text-xs text-gray-400">
+                  <span className="w-4 h-0.5 inline-block rounded" style={{ borderTop: "1px dashed #f472b6" }} />QLD
                 </span>
               </div>
             </div>
-            <div ref={containerRef} className="flex-1 min-h-[120px]" />
+            {/* 와이드(3xl+)에선 카드가 가로로 넓어져 차트가 뭉툭해 보이므로 세로 최소 높이를 키움 */}
+            <div ref={containerRef} className="flex-1 min-h-[120px] 3xl:min-h-[300px] 4xl:min-h-[400px]" />
           </div>
 
           {/* SPY 비교 */}

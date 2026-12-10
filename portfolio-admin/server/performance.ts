@@ -2,6 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getHistoricalCandles } from './toss-api/market.js';
+import { getTotalCashKrw } from './toss-api/account.js';
 import type { FilledOrder } from './toss-api/orders.js';
 import { computeCashflow } from './cashflow.js';
 import { loadSplits, adjustOrdersForSplits } from './splits.js';
@@ -12,6 +13,8 @@ const DATA_DIR = path.join(__dirname, '../data');
 
 const RISK_FREE_RATE = 0.045;
 const BENCHMARK = 'SPY';
+// 차트 비교용 추가 적립 시뮬 (지표 계산은 SPY 기준 유지)
+const EXTRA_BENCHMARKS = ['QQQ', 'QLD'] as const;
 const DAYS_PER_YEAR = 252;
 
 // --- Data loading ---
@@ -139,6 +142,10 @@ function computeStats(cumReturns: number[], rfRate = RISK_FREE_RATE) {
 // 내 포트폴리오와 "동일 입금 흐름으로 SPY만 적립매수한 시뮬레이션"을
 // 일별 가치(KRW) 시계열로 나란히 재구성해 비교한다.
 // 위험 지표는 입금 효과를 제거한 일일 수익률 (V_t − V_{t−1} − 당일입금)/V_{t−1} 로 양쪽 동일 계산.
+// 내 가치에는 현금을 0수익 자산으로 포함 — 주문 리플레이 가상 현금(매도 후 미재투자분)에
+// 미설명분(실제 현금 − 가상 잔여: 배당·미투자 입금 등)을 기간 선형 귀속해 캔들·총자산과 일치시킨다.
+// 한계: 미설명분이 신규 입금이라면 수익률이 과대 추정될 수 있음 (현금흐름 추정 한계 수용 원칙).
+// SPY 시뮬은 전액 투자 상태이므로 현금 보유 드래그가 비교에 반영된다.
 export async function getPerformanceMetrics() {
   const orders = await loadOrders();
   if (!orders.length) return null;
@@ -153,11 +160,16 @@ export async function getPerformanceMetrics() {
   const fromDate = orders[0].filledAt.split('T')[0];
   const toDate = new Date().toISOString().split('T')[0];
 
-  const [candlesBySymbol, fxRates, spyRaw] = await Promise.all([
+  const [candlesBySymbol, fxRates, spyRaw, ...extraRaw] = await Promise.all([
     loadAllCandles(symbols, fromDate),
     loadFxRates(),
     getHistoricalCandles(BENCHMARK, fromDate),
+    ...EXTRA_BENCHMARKS.map(s => getHistoricalCandles(s, fromDate).catch(() => [])),
   ]);
+  const extraClose: Record<string, Record<string, number>> = {};
+  EXTRA_BENCHMARKS.forEach((sym, i) => {
+    extraClose[sym] = Object.fromEntries(extraRaw[i].map(c => [c.date, c.close]));
+  });
 
   const spyClose: Record<string, number> = {};
   const spyDates = spyRaw
@@ -169,14 +181,32 @@ export async function getPerformanceMetrics() {
   const sortedOrders = [...orders].sort((a, b) => a.filledAt.localeCompare(b.filledAt));
   const deposits = cashflow.deposits;
 
+  // 현금 잔고 조회: 가상 현금(해당일 주문 반영 후, 이전 주문일 값 폴백) + 미설명분 선형 귀속
+  const actualCashKrw = await getTotalCashKrw().catch(() => null);
+  const unexplainedCash = actualCashKrw != null ? actualCashKrw - cashflow.residualCashKrw : 0;
+  const rampT0 = Date.parse(fromDate);
+  const rampSpan = Math.max(1, Date.parse(toDate) - rampT0);
+  const csDates = cashflow.cashSeries.map(c => c.date);
+  const csValues = cashflow.cashSeries.map(c => c.cashKrw);
+  const cashAt = (date: string): number => {
+    let lo = 0, hi = csDates.length - 1, idx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (csDates[mid] <= date) { idx = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    const virtual = idx >= 0 ? csValues[idx] : 0;
+    return Math.max(0, virtual + unexplainedCash * ((Date.parse(date) - rampT0) / rampSpan));
+  };
+
   const positions: Record<string, number> = {};
   let orderIdx = 0;
   let depIdx = 0;
   let simUnits = 0;
+  const extraUnits: Record<string, number> = Object.fromEntries(EXTRA_BENCHMARKS.map(s => [s, 0]));
   let carryFlow = 0; // 가치 계산이 불가능한 날의 입금을 다음 유효일로 이월
   let prevDate: string | null = null;
 
-  const series: Array<{ date: string; portfolio: number; benchmark: number }> = [];
+  const series: Array<{ date: string; portfolio: number; benchmark: number; qqq: number; qld: number }> = [];
   // 위험 지표용 일일 수익률: 전일 포지션을 고정해 계산 → 입금·체결 타이밍 노이즈 완전 배제.
   // 초기 소액 구간(±1일 날짜 어긋남만으로 수백% 노이즈)은 기반 자산 100만원 이상부터 반영.
   const MIN_STATS_BASE_KRW = 1_000_000;
@@ -185,13 +215,15 @@ export async function getPerformanceMetrics() {
 
   for (const date of spyDates) {
     // 1) 어제 포지션 그대로 오늘 가격에 노출됐을 때의 수익률 (주문 반영 전)
+    //    현금은 전일 잔고 고정으로 양변에 포함 — 0수익 자산으로서 변동성·수익률 희석을 반영
     if (prevDate && Object.keys(positions).length > 0) {
       const v0 = portfolioValue(positions, prevDate, candlesBySymbol, symbolCurrency, fxRates);
       const v1 = portfolioValue(positions, date, candlesBySymbol, symbolCurrency, fxRates);
       if (v0 != null && v1 != null && v0 >= MIN_STATS_BASE_KRW) {
         const fx0 = nearestRate(fxRates, prevDate);
         const fx1 = nearestRate(fxRates, date);
-        pRets.push(v1 / v0 - 1);
+        const cash0 = cashAt(prevDate);
+        pRets.push((v1 + cash0) / (v0 + cash0) - 1);
         bRets.push((spyClose[date] * fx1) / (spyClose[prevDate] * fx0) - 1);
         fRets.push(fx1 / fx0 - 1);
         statDates.push(date);
@@ -217,10 +249,24 @@ export async function getPerformanceMetrics() {
     carryFlow = 0;
     prevDate = date;
 
-    const spyKrw = spyClose[date] * nearestRate(fxRates, date);
+    const fxToday = nearestRate(fxRates, date);
+    const spyKrw = spyClose[date] * fxToday;
     if (flow > 0) simUnits += flow / spyKrw;
 
-    series.push({ date, portfolio: myVal, benchmark: simUnits * spyKrw });
+    const extraVals: Record<string, number> = {};
+    for (const sym of EXTRA_BENCHMARKS) {
+      const px = nearestClose(extraClose[sym], date);
+      if (px != null && flow > 0) extraUnits[sym] += flow / (px * fxToday);
+      extraVals[sym] = px != null ? extraUnits[sym] * px * fxToday : 0;
+    }
+
+    series.push({
+      date,
+      portfolio: myVal + cashAt(date),
+      benchmark: simUnits * spyKrw,
+      qqq: extraVals.QQQ,
+      qld: extraVals.QLD,
+    });
   }
 
   if (series.length < 10) return null;
