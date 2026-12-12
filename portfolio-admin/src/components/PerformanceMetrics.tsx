@@ -257,9 +257,9 @@ export function PerformanceMetrics() {
 
           {/* 상대 성과 차트 — 남은 높이 전부 차지해 왼쪽 열과 하단 정렬 */}
           <div className="border-t border-white/[0.08] pt-4 flex-1 flex flex-col min-h-0">
-            <div className="flex items-center gap-4 mb-3">
+            <div className="flex items-center gap-4 mb-3 max-sm:flex-col max-sm:items-start max-sm:gap-2">
               <p className="text-xs text-gray-500 uppercase tracking-wide">자산 가치 비교 (₩ · 동일 입금)</p>
-              <div className="flex items-center gap-3 ml-auto">
+              <div className="flex items-center gap-3 ml-auto max-sm:ml-0 max-sm:flex-wrap max-sm:gap-y-1">
                 <span className="flex items-center gap-1.5 text-xs text-gray-400">
                   <span className="w-4 h-0.5 bg-blue-400 inline-block" />내 포트폴리오
                 </span>

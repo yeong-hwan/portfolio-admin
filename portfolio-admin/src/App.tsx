@@ -157,7 +157,7 @@ export default function App() {
 
       {/* Header */}
       <header className="bg-gray-950 border-b border-gray-800/50">
-        <div className="max-w-[1600px] 3xl:max-w-[2280px] mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-[1600px] 3xl:max-w-[2280px] mx-auto px-6 py-4 flex items-center justify-between max-sm:px-3 max-sm:py-3 max-sm:flex-wrap max-sm:gap-y-3">
           <div>
             <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-violet-400 bg-clip-text text-transparent">
               Portfolio Admin
@@ -166,12 +166,12 @@ export default function App() {
               v0.1.6
             </p>
           </div>
-          <div className="flex gap-1 bg-gray-900/60 rounded-xl p-1 border border-white/[0.06]">
+          <div className="flex gap-1 bg-gray-900/60 rounded-xl p-1 border border-white/[0.06] max-sm:order-last max-sm:w-full">
             {(['portfolio', 'dca', 'tqqq'] as const).map(t => (
               <button
                 key={t}
                 onClick={() => selectTab(t)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all max-sm:flex-1 max-sm:py-2.5 max-sm:text-sm ${
                   tab === t ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'
                 }`}
               >
@@ -179,9 +179,9 @@ export default function App() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-sm:gap-2">
             {lastRefresh && (
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-gray-500 max-sm:hidden">
                 {lastRefresh.toLocaleTimeString("ko-KR")}
               </span>
             )}
@@ -234,7 +234,7 @@ export default function App() {
 
       {/* Error */}
       {error && (
-        <div className="max-w-[1600px] 3xl:max-w-[2280px] mx-auto px-6 pt-4">
+        <div className="max-w-[1600px] 3xl:max-w-[2280px] mx-auto px-6 pt-4 max-sm:px-3">
           <div className="px-4 py-3 bg-rose-900/30 border border-rose-700/30 rounded-xl text-sm text-rose-400">
             {error}
           </div>
@@ -251,7 +251,7 @@ export default function App() {
       {visited.has('tqqq') && <div hidden={tab !== 'tqqq'}><TqqqManager /></div>}
       <div hidden={tab !== 'portfolio'}>
       {snapshot ? (
-        <main className="max-w-[1600px] 3xl:max-w-[2280px] mx-auto px-6 py-6 space-y-6">
+        <main className="max-w-[1600px] 3xl:max-w-[2280px] mx-auto px-6 py-6 space-y-6 max-sm:px-3 max-sm:py-4 max-sm:space-y-4">
           {snapshot.stale && (
             <StaleBanner snapshot={snapshot} onRefresh={refresh} />
           )}
@@ -265,7 +265,7 @@ export default function App() {
                   <div className="flex flex-col gap-6">
                     {!wide && <SummaryCards summary={snapshot.summary} exchangeRate={exchangeRate} />}
                     {!wide && (
-                      <div className="flex gap-4 items-stretch">
+                      <div className="flex gap-4 items-stretch max-sm:flex-col">
                         <div className="flex-1 min-w-0">
                           <GoalCard totalAsset={snapshot.summary.total_asset_amount + cashKrw} />
                         </div>

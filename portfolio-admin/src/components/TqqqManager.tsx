@@ -106,7 +106,7 @@ export function TqqqManager() {
   const sig = SIG_STYLE[data.signal];
 
   return (
-    <main className="max-w-[1600px] mx-auto px-6 py-6 space-y-6">
+    <main className="max-w-[1600px] mx-auto px-6 py-6 space-y-6 max-sm:px-3 max-sm:py-4 max-sm:space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {(["TQQQ", "QQQ", "TLT", "IEF"] as const).map(sym => (
           <QuoteCard key={sym} symbol={sym} q={data.quotes[sym]} />

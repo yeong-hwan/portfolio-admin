@@ -70,7 +70,7 @@ export const GoalCard = memo(function GoalCard({ totalAsset }: Props) {
   return (
     <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl px-5 py-4">
       <div className="flex items-center justify-between mb-2.5">
-        <div className="flex items-baseline gap-2">
+        <div className="flex items-baseline gap-2 max-sm:flex-col max-sm:gap-0">
           <h2 className="text-sm font-semibold text-white">목표 {fmtMan(goal.targetKrw)}</h2>
           <span className="text-xs text-gray-500">월 {fmtMan(goal.monthlySavingKrw)} 적립 가정</span>
         </div>

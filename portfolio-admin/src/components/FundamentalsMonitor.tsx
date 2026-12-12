@@ -87,8 +87,8 @@ export const FundamentalsMonitor = memo(function FundamentalsMonitor({ positions
 
   return (
     <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl overflow-hidden h-full flex flex-col">
-      <div className="px-5 pt-4 pb-3 flex items-baseline justify-between">
-        <h2 className="text-base font-semibold text-white">펀더멘털 모니터</h2>
+      <div className="px-5 pt-4 pb-3 flex items-baseline justify-between max-sm:px-4 max-sm:gap-3">
+        <h2 className="text-base font-semibold text-white max-sm:shrink-0">펀더멘털 모니터</h2>
         <span className="text-xs text-gray-600">
           {alerts > 0 && <span className="text-rose-400 mr-2">경보 {alerts}건</span>}
           stockanalysis · 주 1회 · {data.asOf}

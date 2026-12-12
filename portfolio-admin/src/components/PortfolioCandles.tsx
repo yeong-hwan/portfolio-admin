@@ -124,7 +124,7 @@ export function PortfolioCandles() {
 
   return (
     <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl p-5 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 max-sm:flex-col max-sm:items-start max-sm:gap-3">
         <div>
           <h2 className="text-lg font-semibold text-white">포트폴리오 캔들</h2>
           {candles && (
@@ -136,7 +136,7 @@ export function PortfolioCandles() {
             <button
               key={r}
               onClick={() => setRange(r)}
-              className={`px-2.5 py-1 text-xs rounded-lg transition-colors ${
+              className={`px-2.5 py-1 text-xs rounded-lg transition-colors max-sm:px-3 max-sm:py-2 ${
                 range === r
                   ? "bg-blue-600 text-white"
                   : "bg-gray-700/50 text-gray-400 hover:text-white hover:bg-gray-700"

@@ -107,7 +107,7 @@ export function DcaDashboard({ positions }: { positions: PositionLite[] }) {
   const maxMonth = Math.max(...months.map((m) => m.investedKrw), 1);
 
   return (
-    <main className="max-w-[1600px] mx-auto px-6 py-6 space-y-6">
+    <main className="max-w-[1600px] mx-auto px-6 py-6 space-y-6 max-sm:px-3 max-sm:py-4 max-sm:space-y-4">
       {/* 요약 카드 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
@@ -127,11 +127,11 @@ export function DcaDashboard({ positions }: { positions: PositionLite[] }) {
 
       {/* 월별 적립 추이 */}
       <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl p-5">
-        <p className="text-xs text-gray-500 uppercase tracking-wide mb-3">월별 적립액</p>
+        <p className="text-xs text-gray-500 uppercase tracking-wide mb-3 max-sm:mb-6">월별 적립액</p>
         <div className="flex items-end gap-2 h-24">
           {months.map((m) => (
             <div key={m.month} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-              <span className="text-[10px] text-gray-400">{fmtMan(m.investedKrw)}</span>
+              <span className="text-[10px] text-gray-400 max-sm:whitespace-nowrap max-sm:text-[9px]">{fmtMan(m.investedKrw)}</span>
               <div
                 className="w-full rounded-t bg-blue-500/60"
                 style={{ height: `${Math.max(4, (m.investedKrw / maxMonth) * 70)}px` }}
@@ -143,12 +143,13 @@ export function DcaDashboard({ positions }: { positions: PositionLite[] }) {
       </div>
 
       {/* 플랜 테이블 */}
-      <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl p-5">
-        <div className="flex items-center justify-between mb-3">
+      <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl p-5 max-sm:p-4">
+        <div className="flex items-center justify-between mb-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
           <p className="text-xs text-gray-500 uppercase tracking-wide">종목별 모으기 플랜</p>
           <p className="text-[11px] text-gray-600">체결 원화 금액 1천원 반올림 · 3일 이상 반복 시 플랜으로 인식</p>
         </div>
-        <table className="w-full text-sm">
+        <div className="max-sm:overflow-x-auto max-sm:-mx-2 max-sm:px-2">
+        <table className="w-full text-sm max-sm:whitespace-nowrap">
           <thead>
             <tr className="text-xs text-gray-500 border-b border-white/[0.08]">
               <th className="text-left py-2 font-medium">종목</th>
@@ -197,6 +198,7 @@ export function DcaDashboard({ positions }: { positions: PositionLite[] }) {
             ))}
           </tbody>
         </table>
+        </div>
         <p className="text-[11px] text-gray-600 mt-3">
           수익률은 모으기로 매수한 수량 × 현재가 기준 (보유 종목만 · 분할 조정 반영). 수동 일시 매수는 집계에서 제외.
         </p>

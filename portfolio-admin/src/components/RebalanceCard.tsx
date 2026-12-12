@@ -95,8 +95,8 @@ function CashLayerRow({ cashKrw, totalAsset }: { cashKrw: number; totalAsset: nu
 
   return (
     <div className="border-b border-white/[0.08] bg-white/[0.015]">
-      <div className="px-5 py-2.5 flex items-center gap-4">
-        <div className="w-40 shrink-0">
+      <div className="px-5 py-2.5 flex items-center gap-4 max-sm:px-4 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2">
+        <div className="w-40 shrink-0 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0">
           <p className="text-sm text-gray-300">현금 (L0)</p>
           <p className="text-xs text-gray-600">
             QQQ {(dd * 100).toFixed(1)}%
@@ -105,7 +105,7 @@ function CashLayerRow({ cashKrw, totalAsset }: { cashKrw: number; totalAsset: nu
           </p>
         </div>
         {/* 4-티어 밴드 게이지: 0~16% 스케일, 티어별 색상 존 */}
-        <div className="flex-1 relative h-4 bg-white/[0.04] rounded-full overflow-hidden">
+        <div className="flex-1 relative h-4 bg-white/[0.04] rounded-full overflow-hidden max-sm:order-last max-sm:basis-full max-sm:flex-none">
           {CASH_TIERS.map((t) => (
             <div
               key={t.target}
@@ -119,12 +119,12 @@ function CashLayerRow({ cashKrw, totalAsset }: { cashKrw: number; totalAsset: nu
           <div className="absolute inset-y-0 w-px bg-gray-300" style={{ left: `${(tier.target / CASH_GAUGE_MAX) * 100}%` }} />
           <div className="absolute inset-y-0.5 w-2 rounded-full bg-white/90" style={{ left: `calc(${pos}% - 4px)` }} />
         </div>
-        <div className="w-40 shrink-0 text-right text-[13px] tabular-nums">
+        <div className="w-40 shrink-0 text-right text-[13px] tabular-nums max-sm:w-auto">
           <span className="text-white font-semibold">{current.toFixed(1)}%</span>
           <span className="text-gray-600"> / {tier.target}%</span>
-          <span className="text-gray-600"> (±{threshold.toFixed(1)})</span>
+          <span className="text-gray-600 max-sm:hidden"> (±{threshold.toFixed(1)})</span>
         </div>
-        <span className={`shrink-0 w-28 text-center text-xs px-2 py-1 rounded-full ${
+        <span className={`shrink-0 w-28 text-center text-xs px-2 py-1 rounded-full max-sm:w-auto ${
           status === "over" ? "text-rose-400 bg-rose-500/10"
           : status === "under" ? "text-blue-400 bg-blue-500/10"
           : "text-emerald-400 bg-emerald-500/10"
@@ -276,10 +276,10 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
 
   return (
     <div className="bg-white/[0.05] backdrop-blur border border-white/[0.08] rounded-2xl overflow-hidden h-full">
-      <div className="px-5 pt-4 pb-3 flex items-baseline justify-between">
-        <h2 className="text-base font-semibold text-white">레이어 배분</h2>
+      <div className="px-5 pt-4 pb-3 flex items-baseline justify-between max-sm:px-4">
+        <h2 className="text-base font-semibold text-white max-sm:shrink-0">레이어 배분</h2>
         <div className="flex items-baseline gap-3">
-          <span className="text-xs text-gray-600">테제 레이어별 비중 · 밴드(5/25) 이탈 시에만 행동</span>
+          <span className="text-xs text-gray-600 max-sm:hidden">테제 레이어별 비중 · 밴드(5/25) 이탈 시에만 행동</span>
           <button
             onClick={() => {
               setDraft(config.buckets.map((b) => ({ ...b })));
@@ -308,10 +308,10 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
           return (
             <div key={r.name} className="border-b border-white/[0.05] last:border-0">
             <div
-              className={`px-5 py-2.5 flex items-center gap-4 ${!editing ? "cursor-pointer hover:bg-white/[0.02] transition-colors" : ""}`}
+              className={`px-5 py-2.5 flex items-center gap-4 max-sm:px-4 max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 ${!editing ? "cursor-pointer hover:bg-white/[0.02] transition-colors" : ""}`}
               onClick={() => !editing && toggleExpand(r.name)}
             >
-              <div className="w-40 shrink-0 flex items-center gap-1.5">
+              <div className="w-40 shrink-0 flex items-center gap-1.5 max-sm:w-auto max-sm:flex-1 max-sm:min-w-0">
                 {!editing && (
                   <svg
                     className={`h-3 w-3 shrink-0 text-gray-600 transition-transform ${isOpen ? "rotate-90" : ""}`}
@@ -352,17 +352,17 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
               ) : (
                 <>
                   {/* 밴드 게이지: 0~50% 스케일 */}
-                  <div className="flex-1 relative h-4 bg-white/[0.04] rounded-full overflow-hidden">
+                  <div className="flex-1 relative h-4 bg-white/[0.04] rounded-full overflow-hidden max-sm:order-last max-sm:basis-full max-sm:flex-none">
                     <div className="absolute inset-y-0 bg-white/[0.07]" style={{ left: `${lo}%`, width: `${hi - lo}%` }} />
                     <div className="absolute inset-y-0 w-px bg-gray-400" style={{ left: `${r.target / 50 * 100}%` }} />
                     <div className={`absolute inset-y-0.5 w-2 rounded-full ${barColor}`} style={{ left: `calc(${pos}% - 4px)` }} />
                   </div>
-                  <div className="w-40 shrink-0 text-right text-[13px] tabular-nums">
+                  <div className="w-40 shrink-0 text-right text-[13px] tabular-nums max-sm:w-auto">
                     <span className="text-white font-semibold">{r.current.toFixed(1)}%</span>
                     <span className="text-gray-600"> / {r.target}%</span>
-                    <span className="text-gray-600"> (±{r.threshold.toFixed(1)})</span>
+                    <span className="text-gray-600 max-sm:hidden"> (±{r.threshold.toFixed(1)})</span>
                   </div>
-                  <span className={`shrink-0 w-28 text-center text-xs px-2 py-1 rounded-full ${
+                  <span className={`shrink-0 w-28 text-center text-xs px-2 py-1 rounded-full max-sm:w-auto ${
                     r.status === "over" ? "text-rose-400 bg-rose-500/10"
                     : r.status === "under" ? "text-blue-400 bg-blue-500/10"
                     : "text-emerald-400 bg-emerald-500/10"
@@ -376,7 +376,7 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
             {/* 레이어 내 종목 상세 */}
             {isOpen && !editing && (
               <div className="px-5 pb-3 pt-0.5">
-                <div className="ml-[18px] rounded-xl bg-white/[0.02] border border-white/[0.05] divide-y divide-white/[0.04]">
+                <div className="ml-[18px] max-sm:ml-0 rounded-xl bg-white/[0.02] border border-white/[0.05] divide-y divide-white/[0.04]">
                   {holdings.map((p) => {
                     const w = (p.market_value / totalAsset) * 100;
                     const inBucket = r.valueKrw > 0 ? (p.market_value / r.valueKrw) * 100 : 0;
@@ -384,7 +384,7 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
                     return (
                       <div key={p.symbol} className="px-4 py-2 flex items-center gap-3">
                         <span className="w-14 shrink-0 text-[13px] font-medium text-gray-300">{p.symbol}</span>
-                        <span className="w-32 shrink-0 text-xs text-gray-600 truncate">{p.name}</span>
+                        <span className="w-32 shrink-0 text-xs text-gray-600 truncate max-sm:hidden">{p.name}</span>
                         {sellPlanned && (
                           <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400">
                             매도 예정
@@ -394,7 +394,7 @@ export const RebalanceCard = memo(function RebalanceCard({ positions, totalAsset
                         <div className="flex-1 h-2 bg-white/[0.04] rounded-full overflow-hidden">
                           <div className="h-full rounded-full bg-blue-500/50" style={{ width: `${Math.max(inBucket, 1)}%` }} />
                         </div>
-                        <span className="w-24 shrink-0 text-right text-xs text-gray-500 tabular-nums">
+                        <span className="w-24 shrink-0 text-right text-xs text-gray-500 tabular-nums max-sm:hidden">
                           버킷 내 {inBucket.toFixed(0)}%
                         </span>
                         <span className="w-16 shrink-0 text-right text-[13px] font-semibold text-white tabular-nums">
