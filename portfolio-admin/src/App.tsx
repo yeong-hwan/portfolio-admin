@@ -209,7 +209,7 @@ export default function App() {
               )}
             </button>
             <a
-              href="http://100.110.86.86:3001"
+              href={import.meta.env.VITE_HOME_URL || "/"}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white rounded-xl transition-all active:scale-90 border border-white/[0.08] hover:border-gray-600/50"
